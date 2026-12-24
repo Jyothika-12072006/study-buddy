@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Buddy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sidebar on desktop, top bar on mobile -->
+  <aside class="sidebar">
+    <div class="brand">Study Buddy</div>
+    <div class="topic-box">
+      <strong id="activeTopicTitle">No topic selected</strong>
+      <progress id="topicProgress" max="100" value="0"></progress>
+      <small id="topicProgressText">0% complete</small>
+    </div>
+    <nav id="mainNav" aria-label="Main">
+      <a href="#library">Library</a>
+      <a href="#whiteboard">Whiteboard</a>
+      <a href="#qa">Visual Q&amp;A</a>
+      <a href="#keypoints">Key Points</a>
+      <a href="#flashcards">Flashcards</a>
+      <a href="#quiz">Quiz</a>
+    </nav>
+    <div class="side-foot">
+      <button id="settingsBtn">Settings</button>
+      <button id="backupBtn">Export / Import Backup</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Page 1: Library -->
+    <section class="page active" id="page-library">
+      <h1>Library</h1>
+      <div id="resumeBanner" class="card banner" hidden>
+        <div><h2>Resume where you left off</h2><p id="resumeText"></p></div>
+        <button id="resumeBtn" class="primary">Continue learning</button>
+      </div>
+
+      <div class="card">
+        <label for="topicTitle">Topic title</label>
+        <input id="topicTitle" placeholder="e.g. Photosynthesis">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="upload" aria-selected="true">Upload notes</button>
+          <button role="tab" data-tab="photo" aria-selected="false">Photo</button>
+          <button role="tab" data-tab="paste" aria-selected="false">Paste</button>
+          <button role="tab" data-tab="dictate" aria-selected="false">Dictate</button>
+        </div>
+        <div class="tab-panel" data-panel="upload">
+          <label for="fileInput">Choose a .txt, .md or .pdf file</label>
+          <input type="file" id="fileInput" accept=".txt,.md,.pdf">
+          <textarea id="filePreview" aria-label="Extracted file text" placeholder="Extracted text appears here. You can edit it."></textarea>
+        </div>
+        <div class="tab-panel" data-panel="photo" hidden>
+          <label for="photoInput">Take or choose a photo of your notes</label>
+          <input type="file" id="photoInput" accept="image/*">
+          <textarea id="ocrPreview" aria-label="Text read from photo" placeholder="Text read from the photo appears here. Fix any mistakes."></textarea>
+        </div>
+        <div class="tab-panel" data-panel="paste" hidden>
+          <textarea id="pasteInput" aria-label="Pasted notes" placeholder="Paste your notes here"></textarea>
+        </div>
+        <div class="tab-panel" data-panel="dictate" hidden>
+          <button id="micBtn" aria-pressed="false">Start dictation</button>
+          <p id="micStatus" class="muted" role="status">Microphone is off.</p>
+          <textarea id="dictateText" aria-label="Transcript" placeholder="Your live transcript appears here"></textarea>
+        </div>
+        <button id="createBtn" class="primary">Create Study Session</button>
+        <ol id="processSteps" class="steps" aria-live="polite"></ol>
+      </div>
+
+      <h2>Saved study sessions</h2>
+      <div id="sessionGrid" class="grid"><p class="muted">No sessions yet. Add notes above to create one.</p></div>
+    </section>
+
+    <!-- Page 2: Whiteboard -->
+    <section class="page" id="page-whiteboard">
+      <h1>Whiteboard</h1>
+      <div class="board-layout">
+        <div>
+          <div class="board-frame">
+            <canvas id="boardCanvas" width="1280" height="720" aria-label="Animated lesson board"></canvas>
+          </div>
+          <p id="captions" class="captions" aria-live="off">Press Play to start the lesson.</p>
+          <input type="range" id="scrubber" min="0" max="1000" value="0" aria-label="Lesson timeline">
+          <div class="row">
+            <button id="prevSceneBtn">Previous</button>
+            <button id="playBtn" class="primary">Play</button>
+            <button id="nextSceneBtn">Next</button>
+            <button id="replayBtn">Replay scene</button>
+            <button id="muteBtn" aria-pressed="false">Mute</button>
+            <select id="speedSelect" aria-label="Playback speed">
+              <option value="0.75">0.75x</option><option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option><option value="1.5">1.5x</option>
+            </select>
+          </div>
+          <p id="speechNotice" class="muted" role="status"></p>
+        </div>
+        <div class="card"><h2>Chapters</h2><ol id="chapterList" class="chapters"></ol></div>
+      </div>
+    </section>
+
+    <!-- Page 3: Visual Q&A -->
+    <section class="page" id="page-qa">
+      <h1>Visual Q&amp;A</h1>
+      <div id="suggestions" class="row"></div>
+      <div id="chatLog" class="chat" aria-live="polite"></div>
+      <div class="row ask">
+        <input id="qaInput" aria-label="Your question" placeholder="Ask about this topic">
+        <button id="askBtn" class="primary">Ask</button>
+      </div>
+    </section>
+
+    <!-- Page 4: Key Points -->
+    <section class="page" id="page-keypoints">
+      <h1>Key Points</h1>
+      <div class="row no-print">
+        <button class="filter" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter" data-filter="bookmarked" aria-pressed="false">Bookmarked</button>
+        <button class="filter" data-filter="reviewing" aria-pressed="false">Still Reviewing</button>
+        <button id="printBtn">Print</button>
+        <button id="copyBtn">Copy Notes</button>
+      </div>
+      <!-- app.js adds one li.point per item: checkbox, text, star button -->
+      <div class="card"><h2>Must-know definitions</h2><ul id="kpDefinitions" class="points"></ul></div>
+      <div class="card"><h2>Core concepts, rules and formulas</h2><ul id="kpConcepts" class="points"></ul></div>
+      <div class="card"><h2>Quick examples</h2><ul id="kpExamples" class="points"></ul></div>
+      <div class="card"><h2>Common mistakes</h2><ul id="kpMistakes" class="points"></ul></div>
+    </section>
+
+    <!-- Page 5: Flashcards -->
+    <section class="page" id="page-flashcards">
+      <h1>Flashcards</h1>
+      <label class="check"><input type="checkbox" id="unmasteredOnly"> Practice Unmastered Only</label>
+      <progress id="cardProgress" max="100" value="0"></progress>
+      <p id="cardCount" class="muted">Card 0 of 0</p>
+      <button id="flashcard" class="flashcard" aria-label="Flashcard, press to flip">
+        <span class="face front" id="cardFront">Create a topic to get cards</span>
+        <span class="face back" id="cardBack"></span>
+      </button>
+      <div class="row center">
+        <button id="cardPrevBtn">Previous</button>
+        <button id="learningBtn">Still Learning</button>
+        <button id="masteredBtn" class="primary">Mastered</button>
+        <button id="cardNextBtn">Next</button>
+        <button id="shuffleBtn">Shuffle</button>
+      </div>
+      <p class="muted center-text">Space flips the card. Left and right arrows move between cards.</p>
+    </section>
+
+    <!-- Page 6: Quiz -->
+    <section class="page" id="page-quiz">
+      <h1>Quiz</h1>
+      <div id="quizStart" class="card">
+        <label class="check"><input type="checkbox" id="timerToggle"> Show a timer (no time limit)</label>
+        <button id="startQuizBtn" class="primary">Start quiz</button>
+      </div>
+      <div id="quizPlay" class="card" hidden>
+        <div class="row"><span id="quizCount"></span><span id="quizTimer" class="muted"></span></div>
+        <h2 id="quizQuestion"></h2>
+        <div id="quizOptions" class="options"></div>
+        <div id="quizFeedback" aria-live="polite"></div>
+        <div class="row">
+          <button id="jumpPointBtn" hidden>Jump to Key Point</button>
+          <button id="rewatchBtn" hidden>Rewatch on Board</button>
+          <button id="quizNextBtn" class="primary" hidden>Next question</button>
+        </div>
+      </div>
+      <div id="quizResults" class="card" hidden>
+        <h2 id="quizScore"></h2>
+        <div id="weakTopics"></div>
+        <div class="row">
+          <button id="retryMissedBtn" class="primary">Retry Missed Only</button>
+          <button id="restartQuizBtn">Start over</button>
+        </div>
+      </div>
+      <div class="card"><h2>Attempt history</h2><ul id="quizHistory"><li class="muted">No attempts yet.</li></ul></div>
+    </section>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <p class="muted">Optional. Study Buddy works without a key. Keys stay in this browser. Free AI tiers may use what you send to improve their products, so leave out private information.</p>
+      <label for="provider">AI provider</label>
+      <select id="provider">
+        <option value="offline">Offline (no key)</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="groq">GroqCloud</option>
+      </select>
+      <label for="apiKey">API key</label>
+      <input type="password" id="apiKey" autocomplete="off">
+      <label for="modelId">Model ID</label>
+      <input id="modelId" list="modelList" placeholder="gemini-4-hydrogen">
+      <datalist id="modelList">
+        <option value="gemini-4-hydrogen"><option value="openai/gpt-oss-120b">
+        <option value="openai/gpt-oss-20b"><option value="qwen/qwen3.8-27b">
+      </datalist>
+      <div class="row"><button id="saveSettingsBtn" value="save" class="primary">Save settings</button><button value="cancel">Close</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="backupDialog">
+    <form method="dialog">
+      <h2>Backup</h2>
+      <p class="muted">Save your progress to a file, or restore it from one.</p>
+      <button type="button" id="exportBtn" class="primary">Export Backup (.json)</button>
+      <label for="importInput">Import Backup</label>
+      <input type="file" id="importInput" accept=".json,application/json">
+      <p id="backupStatus" role="status"></p>
+      <button value="close">Close</button>
+    </form>
+  </dialog>
+
+  <script>
+    // Page router and dialog openers. app.js can listen to "hashchange" too.
+    function showPage() {
+      const name = location.hash.slice(1) || 'library';
+      const page = document.getElementById('page-' + name);
+      if (!page) return;
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p === page));
+      document.querySelectorAll('#mainNav a').forEach(a =>
+        a.toggleAttribute('aria-current', a.hash === '#' + name));
+    }
+    addEventListener('hashchange', showPage);
+    showPage();
+    settingsBtn.onclick = () => settingsDialog.showModal();
+    backupBtn.onclick = () => backupDialog.showModal();
+  </script>
+
+  <!-- Free libraries. In Step 3, PDF.js is opened with isEvalSupported:false for safety. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="board-engine.js"></script>
+  <script src="ai-service.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
